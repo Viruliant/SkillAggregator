@@ -11,6 +11,8 @@ submodules** with **non-cone sparse-checkout**, so each submodule shows
 GhostSkills/
 ├── .gitmodules                  # submodule repo + branch (branch = main)
 ├── originals.md                 # list of upstream sources
+├── grilling -> vendor/mattpocock-skills/skills/productivity/grilling  (symlink)
+├── unslop   -> vendor/cursor-plugins/pstack/skills/unslop            (symlink)
 ├── scripts/setup-sparse.sh      # re-applies sparse-checkout (data-driven)
 └── vendor/
     ├── mattpocock-skills/       # submodule -> mattpocock/skills
@@ -25,6 +27,23 @@ Currently tracked:
 |---|---|---|
 | `vendor/mattpocock-skills` | `mattpocock/skills` | `skills/productivity/grilling` |
 | `vendor/cursor-plugins` | `cursor/plugins` | `pstack/skills/unslop` |
+
+## Root symlinks
+
+`grilling` and `unslop` at the repo root are **relative symlinks** into the
+submodules, so tools can reach the skills at short, stable paths:
+
+```
+grilling -> vendor/mattpocock-skills/skills/productivity/grilling
+unslop   -> vendor/cursor-plugins/pstack/skills/unslop
+```
+
+- They are committed to git (stored as symlink objects, mode `120000`).
+- The targets are relative, so they work from any clone location.
+- **Caveat:** they dangle until submodules are initialized:
+  `git submodule update --init --recursive`.
+- Edits made *through* a link land in the submodule worktree (i.e. they show
+  up as submodule changes, not changes in this repo).
 
 ## Why non-cone sparse-checkout?
 
@@ -78,6 +97,14 @@ the `TRACKED` list in `scripts/setup-sparse.sh`:
 ./scripts/setup-sparse.sh
 git add vendor .gitmodules scripts/setup-sparse.sh
 git commit -m "Track <folder> from <owner>/<repo>"
+```
+
+**4. (Optional) add a root symlink** for the new folder, mirroring the
+existing `grilling` / `unslop` links:
+
+```bash
+ln -s vendor/<name>/<path/inside/upstream/repo>/<folder> <name>
+git add <name>
 ```
 
 Example — to also track `teach` from `mattpocock/skills` (same submodule as
