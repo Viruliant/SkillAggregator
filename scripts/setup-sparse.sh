@@ -17,7 +17,21 @@ set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
-# submodule path  ->  sparse-checkout pattern (non-cone)
+# ---------------------------------------------------------------------------
+# Tracked upstream folders.
+#
+# Each entry is:  "<submodule-path>|<non-cone sparse-checkout pattern>"
+#
+# To track a NEW folder later, add one line here (after adding the
+# submodule — see README "Adding a new folder"). Pattern format is
+#   /<path/inside/upstream/repo>/<folder>/**
+# ---------------------------------------------------------------------------
+TRACKED=(
+  "vendor/mattpocock-skills|/skills/productivity/grilling/**"
+  "vendor/cursor-plugins|/pstack/skills/unslop/**"
+  # "vendor/<new-submodule>|/<path/to/folder>/**"
+)
+
 set_sparse() {
   local sub="$1" pattern="$2"
   if [ ! -e "$sub/.git" ]; then
@@ -30,6 +44,9 @@ set_sparse() {
 }
 
 echo "Applying non-cone sparse-checkout ..."
-set_sparse vendor/mattpocock-skills '/skills/productivity/grilling/**'
-set_sparse vendor/cursor-plugins    '/pstack/skills/unslop/**'
-echo "Done. Each submodule now shows only its tracked folder."
+for entry in "${TRACKED[@]}"; do
+  sub="${entry%%|*}"
+  pattern="${entry#*|}"
+  set_sparse "$sub" "$pattern"
+done
+echo "Done. Each submodule shows only its tracked folder(s)."
