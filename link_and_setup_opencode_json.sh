@@ -8,6 +8,10 @@
 #             (prints a diff and prompts before changing the file)
 #   (none)    run both: link, then install
 #
+# Options:
+#   -f, --force   overwrite existing links without asking (link step)
+#   -h, --help    show usage
+#
 # Run `nix build .#default` first so ./result exists (needed for `link`).
 #
 set -euo pipefail
@@ -60,16 +64,22 @@ do_link() {
     exit 1
   fi
 
-  # Ask permission before overwriting anything that already exists.
+  # Decide whether to overwrite existing entries.
   local overwrite=false reply s
   if [ "${#stale[@]}" -gt 0 ]; then
-    echo "These existing entries in $skills_dir would be overwritten:"
-    for s in "${stale[@]}"; do echo "  $s"; done
-    if ! read -r -p "Overwrite them? [y/N] " reply; then reply=""; fi
-    case "$reply" in
-      [yY]|[yY][eE][sS]) overwrite=true ;;
-      *) echo "Not overwriting - existing entries will be left as-is." ;;
-    esac
+    if [ "$force" = true ]; then
+      echo "Force: overwriting ${#stale[@]} existing entr(ies) without asking:"
+      for s in "${stale[@]}"; do echo "  $s"; done
+      overwrite=true
+    else
+      echo "These existing entries in $skills_dir would be overwritten:"
+      for s in "${stale[@]}"; do echo "  $s"; done
+      if ! read -r -p "Overwrite them? [y/N] " reply; then reply=""; fi
+      case "$reply" in
+        [yY]|[yY][eE][sS]) overwrite=true ;;
+        *) echo "Not overwriting - existing entries will be left as-is." ;;
+      esac
+    fi
   fi
 
   # Pass 2: apply.
@@ -156,24 +166,38 @@ do_install() {
   echo "Updated $config (backup: $config.bak)"
 }
 
-cmd="${1:-both}"
-case "$cmd" in
-  link)    do_link ;;
-  install) do_install ;;
-  both|"") do_link; echo; do_install ;;
-  -h|--help|help)
-    cat <<EOF
-Usage: $prog [link|install]
+# ---- argument parsing -------------------------------------------------------
+force=false
+subcmd=""
+for arg in "$@"; do
+  case "$arg" in
+    -f|--force) force=true ;;
+    -h|--help|help)
+      cat <<EOF
+Usage: $prog [-f|--force] [link|install]
 
   link      symlink built skills (./result/share/skills/*) into ./.agents/skills/
             (asks before overwriting existing links)
   install   register ./.agents/skills in ~/.config/opencode/opencode.jsonc
             (prints a diff and prompts before editing)
   (no arg)  run both
+
+  -f, --force   overwrite existing links without asking (link step)
+  -h, --help    show this help
 EOF
-    ;;
-  *)
-    echo "ERROR: unknown subcommand '$cmd' (use: link, install, or no arg for both)" >&2
-    exit 1
-    ;;
+      exit 0
+      ;;
+    link|install|both) subcmd="$arg" ;;
+    *)
+      echo "ERROR: unknown argument '$arg' (use: link, install, -f/--force, -h/--help)" >&2
+      exit 1
+      ;;
+  esac
+done
+if [ -z "$subcmd" ]; then subcmd="both"; fi
+
+case "$subcmd" in
+  link)    do_link ;;
+  install) do_install ;;
+  both)    do_link; echo; do_install ;;
 esac

@@ -66,13 +66,16 @@ ln -s /nix/store/...-SkillAggregator-1.0.0/share/skills/grilling \
 `nix build .#default`:
 
 ```bash
-./link_and_setup_opencode_json.sh            # both steps below
-./link_and_setup_opencode_json.sh link       # only symlink skills
-./link_and_setup_opencode_json.sh install    # only register with opencode
+./link_and_setup_opencode_json.sh                 # both steps below
+./link_and_setup_opencode_json.sh link            # only symlink skills
+./link_and_setup_opencode_json.sh link --force    # overwrite existing links, no prompt
+./link_and_setup_opencode_json.sh install         # only register with opencode
 ```
 
 - **`link`** symlinks every folder in `./result/share/skills/` into
-  `./.agents/skills/<name>` (relative symlinks; re-running refreshes them).
+  `./.agents/skills/<name>` (relative symlinks). It lists and asks before
+  overwriting existing links; pass `-f` / `--force` to overwrite them
+  without asking. Re-running with unchanged links is a quiet no-op.
 - **`install`** uses `jq` to inspect `~/.config/opencode/opencode.jsonc`:
   if the `skills` array does not already contain this repo's absolute
   `.agents/skills` path, it prints a diff of the proposed change and
