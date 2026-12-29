@@ -21,6 +21,12 @@ src="$owd/result/share/skills"        # built skills (from nix build)
 skills_dir="$owd/.agents/skills"      # where we symlink them
 config="$HOME/.config/opencode/opencode.jsonc"
 
+# true if $1 exists (file, dir, or symlink - including a dangling symlink)
+exists() { [ -e "$1" ] || [ -L "$1" ]; }
+
+# true if $1 is a symlink whose target is exactly $2
+is_correct_link() { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; }
+
 do_link() {
   if [ ! -d "$src" ]; then
     echo "ERROR: '$src' not found - run 'nix build .#default' first." >&2
@@ -34,19 +40,61 @@ do_link() {
   for _ in "${_parts[@]}"; do up+="../"; done
 
   shopt -s nullglob
-  n=0
+
+  # Pass 1: classify each skill. An existing entry only needs overwriting
+  # if it is NOT already the correct symlink (so re-runs stay quiet).
+  local -a names=() stale=()
+  local name dest target
   for skill in "$src"/*/; do
     name="$(basename "$skill")"
+    names+=("$name")
+    dest="$skills_dir/$name"
     target="${up}result/share/skills/${name}"
-    ln -sfn "$target" "$skills_dir/$name"
-    echo "  $name -> $target"
-    n=$((n + 1))
+    if exists "$dest" && ! is_correct_link "$dest" "$target"; then
+      stale+=("$name")
+    fi
   done
-  if [ "$n" -eq 0 ]; then
+
+  if [ "${#names[@]}" -eq 0 ]; then
     echo "ERROR: no skill folders found in $src" >&2
     exit 1
   fi
+
+  # Ask permission before overwriting anything that already exists.
+  local overwrite=false reply s
+  if [ "${#stale[@]}" -gt 0 ]; then
+    echo "These existing entries in $skills_dir would be overwritten:"
+    for s in "${stale[@]}"; do echo "  $s"; done
+    if ! read -r -p "Overwrite them? [y/N] " reply; then reply=""; fi
+    case "$reply" in
+      [yY]|[yY][eE][sS]) overwrite=true ;;
+      *) echo "Not overwriting - existing entries will be left as-is." ;;
+    esac
+  fi
+
+  # Pass 2: apply.
+  local n=0 skipped=0
+  for name in "${names[@]}"; do
+    dest="$skills_dir/$name"
+    target="${up}result/share/skills/${name}"
+    if is_correct_link "$dest" "$target"; then
+      n=$((n + 1))                     # already correct; nothing to do
+      continue
+    fi
+    if exists "$dest" && [ "$overwrite" != true ]; then
+      echo "  skipped (exists): $name"
+      skipped=$((skipped + 1))
+      continue
+    fi
+    ln -sfn "$target" "$dest"
+    echo "  $name -> $target"
+    n=$((n + 1))
+  done
+
   echo "Linked $n skill(s) into $skills_dir"
+  if [ "$skipped" -gt 0 ]; then
+    echo "Skipped $skipped existing skill link(s) (overwrite declined)."
+  fi
 }
 
 do_install() {
@@ -118,6 +166,7 @@ case "$cmd" in
 Usage: $prog [link|install]
 
   link      symlink built skills (./result/share/skills/*) into ./.agents/skills/
+            (asks before overwriting existing links)
   install   register ./.agents/skills in ~/.config/opencode/opencode.jsonc
             (prints a diff and prompts before editing)
   (no arg)  run both
