@@ -1,2 +1,0 @@
-- [skills/skills/productivity/grilling/SKILL.md at main · mattpocock/skills · GitHub](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling)
-- [plugins/pstack/skills/unslop/SKILL.md at main · cursor/plugins · GitHub](https://github.com/cursor/plugins/blob/main/pstack/skills/unslop)
