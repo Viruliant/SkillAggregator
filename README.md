@@ -42,7 +42,7 @@ Build the aggregate package:
 
 ```bash
 nix build .#default
-# -> /nix/store/...-ghostskills-1.0.0/share/skills/<name>/
+# -> /nix/store/...-SkillAggregator-1.0.0/share/skills/<name>/
 ```
 
 Dev shell with the package available:
@@ -55,9 +55,36 @@ Point a tool at the skills dir, e.g. add `$out/share` to
 `XDG_DATA_DIRS`, or symlink individual skills:
 
 ```bash
-ln -s /nix/store/...-ghostskills-1.0.0/share/skills/grilling \
+ln -s /nix/store/...-SkillAggregator-1.0.0/share/skills/grilling \
       ~/.config/<tool>/skills/grilling
 ```
+
+## Linking skills for opencode
+
+`link_and_setup_opencode_json.sh` wires the built skills into
+[opencode](https://opencode.ai). Run it from the repo root after
+`nix build .#default`:
+
+```bash
+./link_and_setup_opencode_json.sh            # both steps below
+./link_and_setup_opencode_json.sh link       # only symlink skills
+./link_and_setup_opencode_json.sh install    # only register with opencode
+```
+
+- **`link`** symlinks every folder in `./result/share/skills/` into
+  `./.agents/skills/<name>` (relative symlinks; re-running refreshes them).
+- **`install`** uses `jq` to inspect `~/.config/opencode/opencode.jsonc`:
+  if the `skills` array does not already contain this repo's absolute
+  `.agents/skills` path, it prints a diff of the proposed change and
+  prompts before adding it (backing the file up to `*.bak` first).
+
+Notes:
+- opencode already auto-loads `.agents/skills/` when working inside this
+  repo, so `install` mainly makes the skills available in *other* projects
+  via the global config.
+- The registered path is absolute (derived from the script's own location),
+  so if you move or rename the repo, re-run `install`.
+- `./result` and `./.agents/skills` are gitignored.
 
 ## How it works
 

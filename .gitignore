@@ -2,3 +2,5 @@
 *.swp
 # nix build result symlink
 result
+# generated agent skill symlinks
+.agents/skills
