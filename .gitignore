@@ -1,2 +1,4 @@
 *.kate-swp
 *.swp
+# nix build result symlink
+result

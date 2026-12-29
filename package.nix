@@ -101,7 +101,7 @@ let
 
 in
 stdenvNoCC.mkDerivation {
-  pname = "ghostskills";
+  pname = "SkillAggregator";
   version = "1.0.0";
 
   # No source of our own; we assemble from the fetched skill sources.
@@ -122,7 +122,7 @@ stdenvNoCC.mkDerivation {
   passthru = { inherit skills mkSkill; };
 
   meta = with lib; {
-    description = "GhostSkills - aggregated upstream agent skills";
+    description = "SkillAggregator - aggregated upstream agent skills";
     homepage = "https://examplesite.com/";
     license = licenses.bsd2;
     platforms = platforms.unix;
